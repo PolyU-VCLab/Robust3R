@@ -1,0 +1,13 @@
+# Install CUDA-enabled PyTorch and matching torchvision separately.
+numpy>=1.26,<2
+Pillow>=10
+opencv-python-headless>=4.10,<4.12
+omegaconf>=2.3
+huggingface_hub>=0.36,<1
+safetensors>=0.4
+diffusers==0.36.0
+transformers==4.57.6
+accelerate>=1
+tqdm>=4.66
+av>=12
+viser>=1.0.19,<2
