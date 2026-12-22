@@ -9,8 +9,8 @@ import cv2
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-from robust3r.checkpoints import resolve_stage_checkpoints
-from test import add_checkpoint_arguments, load_geometry_model, ordered_images
+from robust3r.checkpoints import resolve_demo_backbones, resolve_stage_checkpoints
+from robust3r.inference import add_checkpoint_arguments, load_geometry_model, ordered_images
 
 
 def pose_metrics(pred, reference):
@@ -155,33 +155,29 @@ def evaluate_sequence(model, folder, args):
             **depth_metrics(depth, np.stack(ground_truth), alignment=args.depth_alignment)}
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--root", type=Path, required=True, help="Prepared HQ or LQ ScanNet tree")
+def add_evaluation_arguments(parser):
     parser.add_argument("--scene", action="append", help="Repeat to select a subset of sequences")
     parser.add_argument("--frame-step", type=int, default=1, help="Use a larger step for a short check")
     parser.add_argument("--frame-count", type=int, default=90, help="Maximum frames per sequence")
     parser.add_argument("--depth-alignment", choices=("archived", "least-squares"), default="archived",
                         help="Depth alignment for the archived table run or the fit described in Section B.2")
-    parser.add_argument("--output", type=Path, required=True, help="Output metrics JSON")
-    add_checkpoint_arguments(parser, include_ggar=False)
-    args = parser.parse_args()
+
+
+def evaluate(root, args):
     if args.frame_step < 1 or args.frame_count < 3:
-        parser.error("Expected --frame-step >= 1 and --frame-count >= 3")
-    folders = {path.parent.name: path.parent for path in sorted(args.root.glob("*/color_90")) if path.is_dir()}
+        raise ValueError("Expected --frame-step >= 1 and --frame-count >= 3")
+    folders = {path.parent.name: path.parent for path in sorted(root.glob("*/color_90")) if path.is_dir()}
     selected = args.scene or list(folders)
     if not selected or len(set(selected)) != len(selected) or set(selected) - folders.keys():
-        parser.error(f"Expected unique prepared ScanNet sequences under {args.root}")
-    try:
-        resolve_stage_checkpoints(args, include_ggar=False)
-        model = load_geometry_model(args)
-        results = []
-        for name in selected:
-            record = evaluate_sequence(model, folders[name], args)
-            results.append(record)
-            print(json.dumps(record), flush=True)
-    except (ValueError, OSError) as error:
-        parser.error(str(error))
+        raise ValueError(f"Expected unique prepared ScanNet sequences under {root}")
+    resolve_stage_checkpoints(args, include_ggar=False)
+    resolve_demo_backbones(args)
+    model = load_geometry_model(args)
+    results = []
+    for name in selected:
+        record = evaluate_sequence(model, folders[name], args)
+        results.append(record)
+        print(json.dumps(record), flush=True)
     pose_keys = ("ate_m", "rpe_translation_m", "rpe_rotation_deg")
     depth_keys = ("abs_rel", "rmse_m", "delta_1.05", "delta_1.15", "delta_1.25")
     summary = {key: float(np.mean([row[key] for row in results])) for key in pose_keys}
@@ -192,6 +188,19 @@ def main():
     args.output.write_text(json.dumps({"depth_alignment": args.depth_alignment,
                                       "sequences": results, "mean": summary}, indent=2) + "\n")
     print(f"Saved metrics to {args.output}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--root", type=Path, required=True, help="Prepared HQ or LQ ScanNet tree")
+    parser.add_argument("--output", type=Path, required=True, help="Output metrics JSON")
+    add_evaluation_arguments(parser)
+    add_checkpoint_arguments(parser, include_ggar=False, require_backbones=False)
+    args = parser.parse_args()
+    try:
+        evaluate(args.root, args)
+    except (ValueError, OSError) as error:
+        parser.error(str(error))
 
 
 if __name__ == "__main__":

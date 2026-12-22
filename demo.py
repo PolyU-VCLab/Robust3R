@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from threading import Event
 
-from test import CLIP_FRAMES, add_checkpoint_arguments, ordered_images, reconstruct_clip
+from robust3r.inference import CLIP_FRAMES, add_checkpoint_arguments, ordered_images, reconstruct_clip
 
 from robust3r.checkpoints import resolve_demo_backbones, resolve_stage_checkpoints
 

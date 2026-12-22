@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate paired LQ input trees from prepared HQ benchmark frames."""
+"""Generate fixed-seed simulated degradations for the paper benchmarks."""
 
 import argparse
 import json
@@ -13,6 +13,7 @@ import numpy as np
 from robust3r.evaluation.degradation import (
     PRESET, apply_sequence_video_compression, degrade_image, stable_seed,
 )
+from robust3r.evaluation.scannet_data import SCANNET_TEST_SCENES, extract_scannet
 
 
 # Dataset-specific RGB layout and seed namespace used by the evaluation scripts.
@@ -85,9 +86,9 @@ def link_annotations(dataset, source, destination, name):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", choices=LAYOUTS, required=True)
-    parser.add_argument("--input-root", type=Path, required=True)
+    parser.add_argument("--input-root", type=Path, required=True, help="HQ frames or a ScanNet scans_test directory")
     parser.add_argument("--output-root", type=Path, required=True, help="A new output directory")
-    parser.add_argument("--scenes", nargs="+", help="Optional list of prepared sequence names")
+    parser.add_argument("--scenes", nargs="+", help="Optional list of sequence names")
     args = parser.parse_args()
 
     source, destination = args.input_root.resolve(), args.output_root.resolve()
@@ -103,9 +104,16 @@ def main():
         folder.parent.name if suffix_folder else folder.name: folder
         for folder in sorted(source.glob(pattern)) if folder.is_dir()
     }
+    raw_scannet = args.dataset == "scannet" and not sequences
+    if raw_scannet:
+        sequences = {name: source / name / f"{name}.sens" for name in SCANNET_TEST_SCENES}
     selected = args.scenes or list(sequences)
     if not selected or len(set(selected)) != len(selected) or set(selected) - sequences.keys():
-        parser.error(f"Expected unique prepared sequences matching {pattern} under {source}")
+        parser.error(f"Expected unique benchmark sequences under {source}")
+    if raw_scannet:
+        missing = [sequences[name] for name in selected if not sequences[name].is_file()]
+        if missing:
+            parser.error(f"ScanNet sensor file not found: {missing[0]}")
 
     destination.parent.mkdir(parents=True, exist_ok=True)
     cv2.setNumThreads(1)
@@ -114,13 +122,21 @@ def main():
         records = []
         for name in selected:
             folder = sequences[name]
-            frames = sorted(path for path in folder.glob(f"*{suffix}") if path.is_file())
-            if not frames:
-                parser.error(f"No {suffix} frames in {folder}")
             seed = stable_seed(prefix + name, PRESET)
-            location = folder.relative_to(source)
-            degrade_sequence(frames, staging / location, seed)
-            link_annotations(args.dataset, source, staging, name)
+            if raw_scannet:
+                location = Path(name, "color_90")
+                with TemporaryDirectory(dir=temporary) as hq:
+                    rgb_dir = Path(hq) / "color_90"
+                    extract_scannet(folder, rgb_dir, staging / name)
+                    frames = sorted(rgb_dir.glob("*.jpg"))
+                    degrade_sequence(frames, staging / location, seed)
+            else:
+                frames = sorted(path for path in folder.glob(f"*{suffix}") if path.is_file())
+                if not frames:
+                    parser.error(f"No {suffix} frames in {folder}")
+                location = folder.relative_to(source)
+                degrade_sequence(frames, staging / location, seed)
+                link_annotations(args.dataset, source, staging, name)
             records.append({"sequence": name, "rgb_dir": location.as_posix(),
                             "frames": [path.name for path in frames], "seed": seed})
             print(f"{name}: {len(frames)} frames", flush=True)
