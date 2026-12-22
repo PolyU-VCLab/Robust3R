@@ -4,7 +4,7 @@
 
 **Degradation-Robust Feed-Forward 3D Reconstruction**
 
-[Project Website](https://ka1guan.github.io/Robust3R/)
+[Project Website](https://polyu-vclab.github.io/Robust3R/)
 
 </div>
 
