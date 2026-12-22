@@ -48,17 +48,9 @@ cd Robust3R
 python -m pip install -r requirements.txt
 ```
 
-### 2. Download sample videos
+### 2. Run the demo
 
-Download the paired ScanNet videos, or use your own video. If the Robust3R Hub repository is private, run `hf auth login` with a token that has read access.
-
-```bash
-hf download VCLab-PolyU/Robust3R assets/lq.mp4 assets/hq.mp4 --revision paper-v1 --local-dir .
-```
-
-### 3. Run the demo
-
-The first run downloads and caches the pretrained weights from Hugging Face. The demo uses the first nine consecutive frames by default.
+The repository includes paired ScanNet videos in `assets/`. The first run downloads and caches the pretrained weights from Hugging Face. If the Robust3R Hub repository is private, first run `hf auth login` with a token that has read access. The demo uses the first nine consecutive frames by default.
 
 ```bash
 python demo.py --video assets/lq.mp4 --output outputs/lq
