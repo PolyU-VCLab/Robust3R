@@ -65,7 +65,17 @@ Use `assets/hq.mp4` and `--output outputs/hq` to reconstruct the paired clean vi
 
 ### 1. Download pretrained weights
 
-Cache the pretrained backbones and the three Robust3R checkpoints at the versions used in the paper.
+Download the weights used in the paper into the Hugging Face cache.
+
+```bash
+hf download yyfz233/Pi3 config.json model.safetensors \
+  --revision ae722e7039287d0c8fde9f11f197f804f44b510c
+hf download JiongzeYu/SparkVSR --revision ec23be78e9f28c4433f61ec737ce6e17559cda90 \
+  --include 'model_index.json' 'scheduler/*' 'text_encoder/*' 'tokenizer/*' 'transformer/*' 'vae/*'
+hf download VCLab-PolyU/Robust3R S1_cqcd.pth S2_rgdd.pth S3_ggar.pth --revision paper-v1
+```
+
+Alternatively, run the one-step downloader. Both options use the same cache, which the inference command reads automatically.
 
 ```bash
 python test.py --download-weights
