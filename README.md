@@ -23,7 +23,11 @@
 
 > **TL;DR.** Robust3R reduces camera drift and reconstructs coherent 3D surfaces under real-world degradations while maintaining comparable accuracy on clean videos.
 
-## Overview
+## 📌 TODO
+
+- [ ] Release training code.
+
+## 🎬 Overview
 
 Robust3R combines video restoration and 3D reconstruction to recover camera motion, dense scene geometry, and restored frames from a degraded video in a single forward pass.
 
@@ -31,7 +35,7 @@ Robust3R combines video restoration and 3D reconstruction to recover camera moti
   <img src="assets/method.png" width="100%" alt="The three training stages and the single-pass inference path of Robust3R.">
 </p>
 
-## Quick Start
+## 🚀 Quick Start
 
 ### 1. Installation
 
@@ -87,11 +91,17 @@ python test.py --dataset scannet --input-root data/scannet_lq --output outputs/s
 
 This runs Stage II and reports the pose and depth metrics in the ScanNet columns of Tables S16–S19. The same command accepts a prepared HQ root. For exact comparison with the LQ tables, use the archived LQ frames, since FFmpeg and OpenCV builds can change the regenerated pixels.
 
-## TODO
 
-- [ ] Release training code and data preparation instructions.
+## 📧 Contact
 
-## Citation
+If you have any questions, feel free to contact: kai11.guan@connect.polyu.hk
+
+## 🤝 Acknowledgments
+
+Robust3R builds on [Pi3](https://github.com/yyfz/Pi3) for geometry and SparkVSR for video restoration.
+
+
+## 📝 Citation
 
 The year and arXiv ID are placeholders until the preprint is available.
 
@@ -106,7 +116,3 @@ The year and arXiv ID are placeholders until the preprint is available.
   primaryClass = {cs.CV}
 }
 ```
-
-## Acknowledgments
-
-Robust3R builds on [Pi3](https://github.com/yyfz/Pi3) for geometry and SparkVSR for video restoration.
