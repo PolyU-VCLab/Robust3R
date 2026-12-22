@@ -8,7 +8,7 @@ from threading import Event
 
 from test import CLIP_FRAMES, add_checkpoint_arguments, ordered_images, reconstruct_clip
 
-from robust3r.checkpoints import HF_REPO_ID, resolve_stage_checkpoints
+from robust3r.checkpoints import resolve_demo_backbones, resolve_stage_checkpoints
 
 
 def extract_video_frames(video, output, start_frame, frame_step):
@@ -176,7 +176,7 @@ def show_reconstruction(directory, args):
 def main():
     parser = argparse.ArgumentParser(
         description=__doc__,
-        epilog=f"Stage checkpoints default to {HF_REPO_ID}. Pass local paths to override them.",
+        epilog="Missing weights are downloaded from Hugging Face. Pass local paths to use existing weights.",
     )
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--video", type=Path, help="Degraded video file")
@@ -203,11 +203,8 @@ def main():
                 parser.error("--predictions opens an existing reconstruction and requires the viewer")
             directory = args.predictions
         else:
-            for name in ("output", "pi3_pretrained", "spark_checkpoint"):
-                if getattr(args, name) is None:
-                    parser.error(f"--{name.replace('_', '-')} is required for reconstruction")
-            if not args.spark_checkpoint.is_dir():
-                parser.error(f"SparkVSR weights directory does not exist: {args.spark_checkpoint}")
+            if args.output is None:
+                parser.error("--output is required for reconstruction")
             directory = args.output
             if args.video:
                 images = extract_video_frames(args.video, directory / "input", args.start_frame, args.frame_step)
@@ -215,7 +212,12 @@ def main():
                 images = ordered_images(args.images)
             if len(images) != CLIP_FRAMES:
                 parser.error(f"Expected {CLIP_FRAMES} ordered images, found {len(images)}")
+            import torch
+
+            if not torch.cuda.is_available():
+                parser.error("Inference requires a CUDA GPU")
             resolve_stage_checkpoints(args)
+            resolve_demo_backbones(args)
             print(f"Reconstructing {len(images)} frames", flush=True)
             reconstruct_clip(images, args)
             print(f"Saved reconstruction to {directory.resolve()}", flush=True)

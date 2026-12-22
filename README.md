@@ -48,31 +48,40 @@ cd Robust3R
 python -m pip install -r requirements.txt
 ```
 
-### 2. Download model weights and sample videos
+### 2. Download sample videos
 
-The demo automatically downloads the three Robust3R stage checkpoints and the Pi3 weights on first use. Download the SparkVSR weights and the paired ScanNet sample videos before running the demo. If the Robust3R Hub repository is private, first run `hf auth login` with a token that has read access.
+Download the paired ScanNet videos, or use your own video. If the Robust3R Hub repository is private, run `hf auth login` with a token that has read access.
 
 ```bash
-hf download JiongzeYu/SparkVSR --local-dir checkpoints/SparkVSR
 hf download VCLab-PolyU/Robust3R assets/lq.mp4 assets/hq.mp4 --revision paper-v1 --local-dir .
 ```
 
 ### 3. Run the demo
 
+The first run downloads and caches the pretrained weights from Hugging Face.
+
 ```bash
-python demo.py \
-  --video assets/lq.mp4 \
-  --frame-step 5 \
-  --output outputs/lq \
-  --pi3-pretrained yyfz233/Pi3 \
-  --spark-checkpoint checkpoints/SparkVSR
+python demo.py --video assets/lq.mp4 --frame-step 5 --output outputs/lq
 ```
 
 Open `http://127.0.0.1:8080` to explore the reconstructed point cloud. Use `assets/hq.mp4` and `--output outputs/hq` to reconstruct the paired clean video. To reopen saved results, run `python demo.py --predictions outputs/lq`.
 
-Use a local directory with `--pi3-pretrained` for cached Pi3 weights. To use local Robust3R weights, pass `--cqcd-checkpoint`, `--rgdd-checkpoint`, and, for appearance restoration, `--ggar-checkpoint`. [Hugging Face model repository](https://huggingface.co/VCLab-PolyU/Robust3R)
+## Inference
 
-## Inference on image sequences
+### 1. Download pretrained weights
+
+Download the paper versions of the two pretrained backbones and the three Robust3R stage checkpoints for local inference and evaluation.
+
+```bash
+hf download yyfz233/Pi3 config.json model.safetensors \
+  --revision ae722e7039287d0c8fde9f11f197f804f44b510c --local-dir checkpoints/Pi3
+hf download JiongzeYu/SparkVSR \
+  --revision ec23be78e9f28c4433f61ec737ce6e17559cda90 --local-dir checkpoints/SparkVSR
+hf download VCLab-PolyU/Robust3R S1_cqcd.pth S2_rgdd.pth S3_ggar.pth \
+  --revision paper-v1 --local-dir checkpoints/Robust3R
+```
+
+### 2. Run inference on an image sequence
 
 Pass nine RGB images in filename order to `test.py`. It writes camera poses, local points, depth and confidence to `geometry.npz`, the frame order and letterbox transforms to `frames.json`, and the restored RGB images to `restored/`.
 
@@ -80,15 +89,18 @@ Pass nine RGB images in filename order to `test.py`. It writes camera poses, loc
 python test.py \
   --images /path/to/nine_frames \
   --output outputs/clip \
-  --pi3-pretrained yyfz233/Pi3 \
-  --spark-checkpoint checkpoints/SparkVSR
+  --pi3-pretrained checkpoints/Pi3 \
+  --spark-checkpoint checkpoints/SparkVSR \
+  --cqcd-checkpoint checkpoints/Robust3R/S1_cqcd.pth \
+  --rgdd-checkpoint checkpoints/Robust3R/S2_rgdd.pth \
+  --ggar-checkpoint checkpoints/Robust3R/S3_ggar.pth
 ```
 
-## Simulated test data
+### 3. Prepare the evaluation data
 
 `prepare_test_data.py` applies the RealBasicVSR-style compound degradation used for evaluation. It preserves the input frame names, order, and resolution, symlinks the available ground truth from the HQ tree, and records each sequence's deterministic seed in `manifest.json`. It requires FFmpeg with `libx264` on PATH. Keep the FFmpeg, NumPy, and OpenCV versions fixed when comparing encoded pixels across machines.
 
-Point `--input-root` at the prepared HQ tree for the dataset. The script takes the selected evaluation frames as input, so prepare the dataset split and sampling before applying the degradation.
+Start with the prepared HQ frames and annotations. For ScanNet, obtain the scans from the official dataset and use `scene0707_00` through `scene0806_00`. For each scene, sample every third source frame starting at index 0, skip frames with invalid poses, and retain the first 90 valid samples. Save matching six-digit frame names in `color_90/` and `depth_90/`, with RGB as JPEG and depth as 16-bit millimeter PNG. Write the camera-to-world matrices to `pose_90.txt` in the same order, one row of 16 row-major values per frame.
 
 | `--dataset` | RGB path relative to the HQ root |
 | --- | --- |
@@ -102,25 +114,29 @@ Point `--input-root` at the prepared HQ tree for the dataset. The script takes t
 python prepare_test_data.py \
   --dataset scannet \
   --input-root /path/to/scannet_test100_hq \
-  --output-root outputs/scannet_lq \
-  --scenes scene0782_00
+  --output-root outputs/scannet_lq
 ```
 
-Omit `--scenes` to process all sequences in the prepared input tree. The output directory must be new.
+Use `--scenes scene0782_00` to prepare a single scene. The output directory must be new.
 
-## Evaluation
+### 4. Reproduce the ScanNet paper results
 
 `evaluate_scannet.py` evaluates Stage II on the 100 held-out scenes `scene0707_00` through `scene0806_00`. Each scene contains 90 ordered RGB frames in `color_90/`, a row-major camera-to-world matrix per frame in `pose_90.txt`, and millimeter PNG depth in `depth_90/`. It reports ATE and adjacent-frame RPE after Sim(3) alignment, and AbsRel, RMSE, and δ accuracies after a per-sequence depth scale-and-shift fit. The JSON includes per-scene results and aggregate metrics.
 
 ```bash
-python evaluate_scannet.py \
-  --root outputs/scannet_lq \
-  --output outputs/scannet_lq_metrics.json \
-  --pi3-pretrained yyfz233/Pi3 \
+scan_hq=/path/to/scannet_test100_hq
+scan_lq=/path/to/scannet_test100_lq
+geometry_weights=(
+  --pi3-pretrained checkpoints/Pi3
   --spark-checkpoint checkpoints/SparkVSR
+  --cqcd-checkpoint checkpoints/Robust3R/S1_cqcd.pth
+  --rgdd-checkpoint checkpoints/Robust3R/S2_rgdd.pth
+)
+python evaluate_scannet.py --root "$scan_hq" --output outputs/scannet_hq_metrics.json "${geometry_weights[@]}"
+python evaluate_scannet.py --root "$scan_lq" --output outputs/scannet_lq_metrics.json "${geometry_weights[@]}"
 ```
 
-Use the prepared HQ directory as `--root` to evaluate clean inputs. For the LQ table values, use the original degraded frames. Regenerating LQ with a different FFmpeg or OpenCV build can change the decoded pixels and scores.
+Use the original degraded frames for the LQ table values. Set `scan_lq=outputs/scannet_lq` to evaluate the generated set from Step 3. Encoding and decoding with a different FFmpeg or OpenCV build can change pixel values and scores. The released evaluator covers the ScanNet geometry columns of Tables S16–S19.
 
 The archived run for Tables S18–S19 used an absolute-error scale-and-shift fit on valid ScanNet depth below 10 m. The evaluator defaults to this setting. Pass `--depth-alignment least-squares` for the alignment described in Appendix B.2. For a short check on one scene, pass `--scene scene0782_00 --frame-step 5 --frame-count 9`. [Paper results](https://ka1guan.github.io/Robust3R/#results)
 
