@@ -72,9 +72,10 @@ python test.py --download-weights
 
 The paper uses [ScanNet](https://github.com/ScanNet/ScanNet), [KITTI](https://www.cvlibs.net/datasets/kitti/), [Sintel](https://sintel.is.tue.mpg.de/), and [TUM-dynamics](https://cvg.cit.tum.de/data/datasets/rgbd-dataset) for simulated degradation, and [RealVSR](https://github.com/IanYeung/RealVSR) and [MVSR4×](https://github.com/HITRainer/EAVSR) for real paired inputs.
 
-`prepare_test_data.py` applies the paper's simulated degradation with fixed seeds. For ScanNet, point it at the official `scans_test` directory containing `<scene>/<scene>.sens`. The script extracts 90 frames per scene, prepares their pose and depth annotations, and generates the LQ inputs. Install FFmpeg with `libx264` before running it.
+`prepare_test_data.py` applies the paper's simulated degradation with fixed seeds. For ScanNet, point it at the official `scans_test` directory containing `<scene>/<scene>.sens`. The script extracts 90 frames per scene, prepares their pose and depth annotations, and generates the LQ inputs.
 
 ```bash
+conda install -y -c conda-forge 'ffmpeg=8.0.1=gpl_*'
 python prepare_test_data.py --dataset scannet --input-root /path/to/scans_test --output-root data/scannet_lq
 ```
 
