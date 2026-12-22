@@ -26,7 +26,7 @@ def ordered_images(directory):
     return sorted(path for path in directory.iterdir() if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS)
 
 
-def load_geometry_model(args):
+def load_geometry_model(args, *, exact_s1_camera=False):
     from omegaconf import OmegaConf
     from robust3r.evaluation.model_loader import build_model
 
@@ -40,7 +40,7 @@ def load_geometry_model(args):
             "spark_checkpoint": str(args.spark_checkpoint),
             "spark_repo": str(args.spark_repo),
             "pi3_spark_eval_seed": args.seed,
-            "taskdual_exact_s1_camera": True,
+            "taskdual_exact_s1_camera": exact_s1_camera,
         },
     })
     return build_model(model_config)

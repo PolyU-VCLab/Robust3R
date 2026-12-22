@@ -4,7 +4,7 @@ from pathlib import Path
 
 HF_REPO_ID = "VCLab-PolyU/Robust3R"
 # Pin the matching Stage I–III release independently of later model-card edits.
-HF_REVISION = "d9762c9afe5e1fa2a0499d893768cbfd7766e222"
+HF_REVISION = "paper-v1"
 STAGE_CHECKPOINTS = {
     "cqcd_checkpoint": "S1_cqcd.pth",
     "rgdd_checkpoint": "S2_rgdd.pth",

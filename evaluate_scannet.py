@@ -7,6 +7,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 from robust3r.checkpoints import resolve_stage_checkpoints
 from test import add_checkpoint_arguments, load_geometry_model, ordered_images
@@ -15,9 +16,12 @@ from test import add_checkpoint_arguments, load_geometry_model, ordered_images
 def pose_metrics(pred, reference):
     """Align camera centers once with Sim(3), then score adjacent relative poses."""
     pred = pred.astype(np.float64, copy=True)
-    reference = reference.astype(np.float64, copy=False)
+    reference = reference.astype(np.float64, copy=True)
     if not np.isfinite(pred).all() or not np.isfinite(reference).all():
         raise ValueError("Camera poses must be finite")
+    # The original evaluator converted both trajectories to quaternions.
+    pred[:, :3, :3] = Rotation.from_matrix(pred[:, :3, :3]).as_matrix()
+    reference[:, :3, :3] = Rotation.from_matrix(reference[:, :3, :3]).as_matrix()
     x, y = pred[:, :3, 3], reference[:, :3, 3]
     x_mean, y_mean = x.mean(axis=0), y.mean(axis=0)
     x_centered, y_centered = x - x_mean, y - y_mean
@@ -41,8 +45,44 @@ def pose_metrics(pred, reference):
             "rpe_rotation_deg": float(np.sqrt(np.mean(angle ** 2)))}
 
 
-def depth_metrics(pred, reference):
-    """Fit one scale and shift over all valid pixels in the sequence."""
+def fit_archived_depth(pred, reference):
+    """Reproduce the scale-and-shift fitting used to generate Tables S18–S19."""
+    import torch
+
+    scale = (reference.median() / pred.median()).detach().reshape(1).requires_grad_()
+    shift = torch.zeros_like(scale, requires_grad=True)
+    optimizer = torch.optim.Adam([scale, shift], lr=1e-4)
+    previous_loss = None
+    for _ in range(1000):
+        optimizer.zero_grad()
+        loss = (scale * pred + shift - reference).abs().sum()
+        loss.backward()
+        optimizer.step()
+        if previous_loss is not None and abs(loss.item() - previous_loss) < 1e-6:
+            break
+        previous_loss = loss.item()
+    return scale.detach() * pred + shift.detach()
+
+
+def depth_metrics(pred, reference, *, alignment):
+    """Fit one scale and shift per sequence and score valid depth pixels."""
+    if alignment == "archived":
+        import torch
+
+        pred = torch.from_numpy(pred).to("cuda")
+        reference = torch.from_numpy(reference).to("cuda")
+        valid = torch.isfinite(pred) & torch.isfinite(reference) & (reference > 0) & (reference < 10)
+        x, y = pred[valid], reference[valid]
+        if y.numel() < 2:
+            raise ValueError("Expected at least two valid depth pixels")
+        aligned = fit_archived_depth(x, y)
+        error = aligned - y
+        positive = aligned.clamp_min(1e-5)
+        ratio = torch.maximum(positive / y, y / positive)
+        return {"valid_pixels": y.numel(), "abs_rel": (error.abs() / y).mean().item(),
+                "rmse_m": error.square().mean().sqrt().item(),
+                **{f"delta_{t}": (ratio < t).float().mean().item() for t in (1.05, 1.15, 1.25)}}
+
     valid = np.isfinite(pred) & np.isfinite(reference) & (reference > 0)
     x, y = pred[valid].astype(np.float64), reference[valid].astype(np.float64)
     if len(y) < 2:
@@ -61,9 +101,26 @@ def depth_metrics(pred, reference):
             **{f"delta_{t}": float(np.mean(ratio < t)) for t in (1.05, 1.15, 1.25)}}
 
 
+def load_scannet_images(paths):
+    """Resize at width 448 on the Pi3 patch grid, then map to the model canvas."""
+    import torch
+    from PIL import Image
+    from torchvision.transforms.functional import to_tensor
+
+    frames = []
+    with Image.open(paths[0]) as first:
+        height = max(1, round(first.height * 448 / first.width / 14)) * 14
+    for path in paths:
+        with Image.open(path) as image:
+            frames.append(to_tensor(image.convert("RGB").resize((448, height), Image.Resampling.LANCZOS)))
+    inputs = torch.stack(frames).to("cuda")
+    return torch.nn.functional.interpolate(
+        inputs, (336, 448), mode="bilinear", align_corners=False, antialias=True
+    ).unsqueeze(0)
+
+
 def evaluate_sequence(model, folder, args):
     import torch
-    from robust3r.evaluation.image_canvas import load_letterboxed_images, restore_dense_predictions
 
     images = ordered_images(folder / "color_90")
     reference_poses = np.loadtxt(folder / "pose_90.txt", ndmin=2).reshape(-1, 4, 4)
@@ -73,12 +130,13 @@ def evaluate_sequence(model, folder, args):
     if len(indices) < 3:
         raise ValueError("At least three frames are required for geometry evaluation")
     selected = [images[i] for i in indices]
-    inputs, transforms = load_letterboxed_images(selected, device="cuda")
-    with torch.inference_mode(), torch.autocast("cuda", dtype=torch.bfloat16):
+    inputs = load_scannet_images(selected)
+    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    with torch.no_grad(), torch.autocast("cuda", dtype=dtype):
         output = model(inputs)
         poses = output["camera_poses"][0].float().cpu().numpy()
-        depth = restore_dense_predictions(output["local_points"][0, ..., 2].float().unsqueeze(1),
-                                          transforms)[:, 0].cpu().numpy()
+        depth = output["local_points"][0, ..., 2].float().cpu().numpy()
+    del output, inputs
     ground_truth = []
     for image in selected:
         path = folder / "depth_90" / (image.stem + ".png")
@@ -90,11 +148,11 @@ def evaluate_sequence(model, folder, args):
     if len(sizes) != 1:
         raise ValueError(f"Depth dimensions change within {folder}")
     height, width = ground_truth[0].shape
-    depth = np.stack([cv2.resize(frame, (width, height), interpolation=cv2.INTER_LINEAR)
+    depth = np.stack([cv2.resize(frame, (width, height), interpolation=cv2.INTER_CUBIC)
                       for frame in depth])
     return {"sequence": folder.name, "frames": len(selected),
             **pose_metrics(poses, reference_poses[indices]),
-            **depth_metrics(depth, np.stack(ground_truth))}
+            **depth_metrics(depth, np.stack(ground_truth), alignment=args.depth_alignment)}
 
 
 def main():
@@ -103,6 +161,8 @@ def main():
     parser.add_argument("--scene", action="append", help="Repeat to select a subset of sequences")
     parser.add_argument("--frame-step", type=int, default=1, help="Use a larger step for a short check")
     parser.add_argument("--frame-count", type=int, default=90, help="Maximum frames per sequence")
+    parser.add_argument("--depth-alignment", choices=("archived", "least-squares"), default="archived",
+                        help="Depth alignment for the archived table run or the fit described in Section B.2")
     parser.add_argument("--output", type=Path, required=True, help="Output metrics JSON")
     add_checkpoint_arguments(parser, include_ggar=False)
     args = parser.parse_args()
@@ -129,7 +189,8 @@ def main():
                                          weights=[row["valid_pixels"] for row in results]))
                     for key in depth_keys})
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps({"sequences": results, "mean": summary}, indent=2) + "\n")
+    args.output.write_text(json.dumps({"depth_alignment": args.depth_alignment,
+                                      "sequences": results, "mean": summary}, indent=2) + "\n")
     print(f"Saved metrics to {args.output}")
 
 
