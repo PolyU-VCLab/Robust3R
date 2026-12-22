@@ -58,10 +58,10 @@ hf download VCLab-PolyU/Robust3R assets/lq.mp4 assets/hq.mp4 --revision paper-v1
 
 ### 3. Run the demo
 
-The first run downloads and caches the pretrained weights from Hugging Face.
+The first run downloads and caches the pretrained weights from Hugging Face. The demo uses the first nine consecutive frames by default.
 
 ```bash
-python demo.py --video assets/lq.mp4 --frame-step 5 --output outputs/lq
+python demo.py --video assets/lq.mp4 --output outputs/lq
 ```
 
 Open `http://127.0.0.1:8080` to explore the reconstructed point cloud. Use `assets/hq.mp4` and `--output outputs/hq` to reconstruct the paired clean video. To reopen saved results, run `python demo.py --predictions outputs/lq`.
