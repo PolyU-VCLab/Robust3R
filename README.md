@@ -61,7 +61,7 @@ python demo.py --video assets/lq.mp4 --output outputs/lq
 
 Use `assets/hq.mp4` and `--output outputs/hq` to reconstruct the paired clean video. To reopen saved results, run `python demo.py --predictions outputs/lq`.
 
-## Inference
+## 🧠 Inference
 
 ### 1. Download pretrained weights
 
