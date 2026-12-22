@@ -14,8 +14,8 @@
 </p>
 
 <p align="center">
-  <a href="https://ka1guan.github.io/Robust3R/"><img src="https://img.shields.io/badge/Project_Page-941933?style=flat&amp;logo=googlechrome&amp;logoColor=white" alt="Project Website"></a>
-  <a href="https://ka1guan.github.io/Robust3R/#demo"><img src="https://img.shields.io/badge/Interactive_Demo-0f766e?style=flat&amp;logo=threedotjs&amp;logoColor=white" alt="Interactive Demo"></a>
+  <a href="https://polyu-vclab.github.io/Robust3R/"><img src="https://img.shields.io/badge/Project_Page-941933?style=flat&amp;logo=googlechrome&amp;logoColor=white" alt="Project Website"></a>
+  <a href="https://polyu-vclab.github.io/Robust3R/#demo"><img src="https://img.shields.io/badge/Interactive_Demo-0f766e?style=flat&amp;logo=threedotjs&amp;logoColor=white" alt="Interactive Demo"></a>
   <a href="https://huggingface.co/VCLab-PolyU/Robust3R"><img src="https://img.shields.io/badge/Model-Hugging_Face-f5b72e?style=flat&amp;logo=huggingface&amp;logoColor=white" alt="Hugging Face model"></a>
   <a href="#citation"><img src="https://img.shields.io/badge/Citation-855812?style=flat&amp;logo=latex&amp;logoColor=white" alt="Citation"></a>
 </p>
@@ -46,7 +46,7 @@ conda activate robust3r
 
 python -m pip install torch==2.8.0 torchvision==0.23.0 --index-url https://download.pytorch.org/whl/cu126
 
-git clone https://github.com/Ka1Guan/Robust3R.git
+git clone https://github.com/PolyU-VCLab/Robust3R.git
 cd Robust3R
 python -m pip install -r requirements.txt
 ```
