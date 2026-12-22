@@ -59,7 +59,7 @@ The repository includes paired ScanNet videos in `assets/`. The first run downlo
 python demo.py --video assets/lq.mp4 --output outputs/lq
 ```
 
-Open `http://127.0.0.1:8080` to explore the reconstructed point cloud. Use `assets/hq.mp4` and `--output outputs/hq` to reconstruct the paired clean video. To reopen saved results, run `python demo.py --predictions outputs/lq`.
+Use `assets/hq.mp4` and `--output outputs/hq` to reconstruct the paired clean video. To reopen saved results, run `python demo.py --predictions outputs/lq`.
 
 ## Inference
 
