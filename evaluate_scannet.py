@@ -46,7 +46,7 @@ def pose_metrics(pred, reference):
 
 
 def fit_archived_depth(pred, reference):
-    """Reproduce the scale-and-shift fitting used to generate Tables S18–S19."""
+    """Fit one scale and shift with Adam using the L1 objective in Appendix B.2."""
     import torch
 
     scale = (reference.median() / pred.median()).detach().reshape(1).requires_grad_()
@@ -160,7 +160,9 @@ def add_evaluation_arguments(parser):
     parser.add_argument("--frame-step", type=int, default=1, help="Use a larger step for a short check")
     parser.add_argument("--frame-count", type=int, default=90, help="Maximum frames per sequence")
     parser.add_argument("--depth-alignment", choices=("archived", "least-squares"), default="archived",
-                        help="Depth alignment for the archived table run or the fit described in Section B.2")
+                        help="Fit one scale and shift per sequence. 'archived' uses L1 with Adam "
+                             "for reference depths in (0, 10 m) (default, Tables F.18–F.19). "
+                             "'least-squares' uses L2 for all positive finite reference depths.")
 
 
 def evaluate(root, args):

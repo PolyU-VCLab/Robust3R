@@ -17,7 +17,7 @@
   <a href="https://polyu-vclab.github.io/Robust3R/"><img src="https://img.shields.io/badge/Project_Page-941933?style=flat&amp;logo=googlechrome&amp;logoColor=white" alt="Project Website"></a>
   <a href="https://polyu-vclab.github.io/Robust3R/#demo"><img src="https://img.shields.io/badge/Interactive_Demo-0f766e?style=flat&amp;logo=threedotjs&amp;logoColor=white" alt="Interactive Demo"></a>
   <a href="https://huggingface.co/VCLab-PolyU/Robust3R"><img src="https://img.shields.io/badge/Model-Hugging_Face-f5b72e?style=flat&amp;logo=huggingface&amp;logoColor=white" alt="Hugging Face model"></a>
-  <img src="https://img.shields.io/badge/arXiv-b31b1b?style=flat&amp;logo=arxiv&amp;logoColor=white" alt="arXiv">
+  <a href="https://arxiv.org/abs/2612.37177"><img src="https://img.shields.io/badge/arXiv-2612.37177-b31b1b?style=flat&amp;logo=arxiv&amp;logoColor=white" alt="arXiv:2612.37177"></a>
 </p>
 
 > **TL;DR.** Robust3R reduces camera drift and reconstructs coherent 3D surfaces under real-world degradations while maintaining comparable accuracy on clean videos.
@@ -98,8 +98,9 @@ python prepare_test_data.py --dataset scannet --input-root /path/to/scans_test -
 python test.py --dataset scannet --input-root data/scannet_lq --output outputs/scannet_lq.json
 ```
 
-This runs Stage II and reports the pose and depth metrics in the ScanNet columns of Tables S16–S19. The same command accepts a prepared HQ root. For exact comparison with the LQ tables, use the archived LQ frames, since FFmpeg and OpenCV builds can change the regenerated pixels.
+This runs Stage II and reports the pose and depth metrics in the ScanNet columns of Tables F.16–F.19. The same command accepts a prepared HQ root. For exact comparison with the LQ tables, use the archived LQ frames, since FFmpeg and OpenCV builds can change the regenerated pixels.
 
+**ScanNet depth alignment.** The default `--depth-alignment archived` follows Appendix B.2 and Tables F.18–F.19. It uses Adam to fit one scale and shift per sequence by minimizing the sum of absolute depth errors (L1) over pixels with reference depth in (0, 10 m).
 
 ## 📧 Contact
 
@@ -112,16 +113,15 @@ Robust3R builds on [Pi3](https://github.com/yyfz/Pi3) for geometry and [SparkVSR
 
 ## 📝 Citation
 
-The year and arXiv ID are placeholders until the preprint is available.
-
 ```bibtex
-@misc{guanRobust3R,
+@misc{guan2026robust3rdegradationrobustfeedforward3d,
   title = {{Robust3R}: Degradation-Robust Feed-Forward 3D Reconstruction},
-  author = {Guan, Kai and Fang, Shuangkang and Wang, Pengfei and
-            Zhu, Wentao and Zhang, Lei},
-  year = {YYYY},
-  eprint = {YYMM.NNNNN},
+  author = {Kai Guan and Shuangkang Fang and Pengfei Wang and
+            Wentao Zhu and Lei Zhang},
+  year = {2026},
+  eprint = {2612.37177},
   archivePrefix = {arXiv},
-  primaryClass = {cs.CV}
+  primaryClass = {cs.CV},
+  url = {https://arxiv.org/abs/2612.37177}
 }
 ```
