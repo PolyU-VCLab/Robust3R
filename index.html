@@ -71,10 +71,10 @@
                             <img class="resource-icon" src="assets/icons/hugging-face.svg" alt="" width="18" height="18">
                             Hugging Face
                         </a>
-                        <span class="resource-link" role="link" aria-disabled="true" title="Preprint coming soon">
+                        <a class="resource-link" href="https://arxiv.org/abs/2612.37177">
                             <img class="resource-icon" src="assets/icons/arxiv.svg" alt="" width="18" height="18">
                             arXiv
-                        </span>
+                        </a>
                     </div>
                     <p class="teaser-tldr"><strong>TL;DR.</strong> Robust3R reduces camera drift and reconstructs coherent 3D surfaces under real-world degradations while maintaining comparable accuracy on clean videos.</p>
                 </div>
@@ -89,7 +89,7 @@
                     <h2 class="section-heading">Abstract</h2>
                     <p>Feed-forward 3D reconstruction models can efficiently recover camera motion and dense scene geometry, but their predictions deteriorate substantially when videos undergo unknown compound degradations. Fine-tuning on degraded data can impair performance on clean inputs, whereas restoration-based pre-processing often introduces artifacts into multi-view geometric reasoning. We present Robust3R, a framework that integrates pretrained geometric foundation models with video restoration priors to achieve resilient reconstruction while preserving clean-scene performance.</p>
                     <p>Robust3R operates through three progressive stages: (1) Cross-Quality Camera Distillation transfers camera representations and relative motion from a frozen clean teacher, restoring the cross-view consistency disrupted by degradations; (2) Restoration-Guided Depth Distillation further injects multi-level spatiotemporal restoration features into geometric decoding, complementing these global relations with fine-grained surface geometry; and (3) Geometry-Guided Appearance Restoration uses the recovered geometry and its confidence to refine restoration latents, providing geometry-consistent appearance for colored 3D reconstruction.</p>
-                    <p>Robust3R requires neither ground-truth camera poses nor depth annotations during training. At inference, it jointly recovers camera motion, dense scene geometry, and a restored video sequence from a degraded video in a single forward pass. Experiments across synthetic and real-world degradations demonstrate Robust3R’s robust reconstruction performance under varying degradation severities. The source code and pretrained model will be released.</p>
+                    <p>Robust3R requires neither ground-truth camera poses nor depth annotations during training. At inference, it jointly recovers camera motion, dense scene geometry, and a restored video sequence from a degraded video in a single forward pass. Experiments across synthetic and real-world degradations demonstrate Robust3R’s robust reconstruction performance under varying degradation severities.</p>
                 </div>
             </div>
         </section>
@@ -126,7 +126,7 @@
                 <h2 class="section-heading">Results</h2>
                 <p class="section-lead">We report absolute trajectory error (ATE) for camera motion and absolute relative error (AbsRel) for video depth. Lower values are better for both metrics.</p>
                 <details class="benchmark" open>
-                    <summary>Degraded inputs (LQ)<span>Tables S16 &amp; S18</span></summary>
+                    <summary>Degraded inputs (LQ)<span>Tables F.16 &amp; F.18</span></summary>
                     <div class="table-scroll" tabindex="0" role="region" aria-label="Degraded inputs (LQ) results">
                         <table class="metric-table" aria-label="Camera and video depth errors on degraded inputs (LQ)">
                             <colgroup span="1"></colgroup>
@@ -253,7 +253,7 @@
                     </div>
                 </details>
                 <details class="benchmark">
-                    <summary>Clean inputs (HQ)<span>Tables S17 &amp; S19</span></summary>
+                    <summary>Clean inputs (HQ)<span>Tables F.17 &amp; F.19</span></summary>
                     <div class="table-scroll" tabindex="0" role="region" aria-label="Clean inputs (HQ) results">
                         <table class="metric-table" aria-label="Camera and video depth errors on clean inputs (HQ)">
                             <colgroup span="1"></colgroup>
@@ -466,16 +466,16 @@
                 <h2 class="section-heading">Citation</h2>
                 <button type="button" id="copy-citation" aria-live="polite" hidden>Copy BibTeX</button>
             </div>
-            <p class="section-lead">The year and arXiv ID are placeholders until the preprint is available.</p>
             <div class="citation-block">
-                <pre><code id="bibtex">@misc{guanRobust3R,
+                <pre><code id="bibtex">@misc{guan2026robust3rdegradationrobustfeedforward3d,
   title = {{Robust3R}: Degradation-Robust Feed-Forward 3D Reconstruction},
-  author = {Guan, Kai and Fang, Shuangkang and Wang, Pengfei and
-            Zhu, Wentao and Zhang, Lei},
-  year = {YYYY},
-  eprint = {YYMM.NNNNN},
+  author = {Kai Guan and Shuangkang Fang and Pengfei Wang and
+            Wentao Zhu and Lei Zhang},
+  year = {2026},
+  eprint = {2612.37177},
   archivePrefix = {arXiv},
-  primaryClass = {cs.CV}
+  primaryClass = {cs.CV},
+  url = {https://arxiv.org/abs/2612.37177}
 }</code></pre>
             </div>
         </section>

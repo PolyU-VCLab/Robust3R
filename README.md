@@ -4,7 +4,7 @@
 
 **Degradation-Robust Feed-Forward 3D Reconstruction**
 
-[Project Website](https://polyu-vclab.github.io/Robust3R/)
+[Project Website](https://polyu-vclab.github.io/Robust3R/) · [arXiv](https://arxiv.org/abs/2612.37177) · [Citation](https://polyu-vclab.github.io/Robust3R/#citation)
 
 </div>
 
@@ -14,7 +14,6 @@ The method has three progressive stages. **Cross-Quality Camera Distillation (CQ
 
 ## TODO
 
-- [ ] Release the paper and citation.
 - [ ] Release model weights and inference instructions.
 - [ ] Release evaluation code and results.
 - [ ] Release training code and data preparation instructions.
